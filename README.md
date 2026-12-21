@@ -94,10 +94,13 @@ console.log(await chat.send('How does it handle concurrency?'));
 await chat.close();
 
 console.log(await getQuotaUsage(pcc.model));
+// [{ model: 'pcc', usage: '10%', status: 'available' }]
 console.log(await countTokens('Hello world')); // system model only
 ```
 
 `respond()` accepts `model`, `instructions`, `stream`, and `history`, plus an optional library-only `AbortSignal` as `signal`. The default model is `pcc`. Chat sessions retain conversation history in memory; closing a session discards it. `getAvailableModels(model?)` returns model availability and its source. `getQuotaUsage(model?)` and `countTokens(prompt, options?)` call the standalone CLI; token counting supports `instructions`, `image`, and `transcript` options.
+
+`getQuotaUsage()` returns one entry per model with `model`, the raw `usage` detail, and a normalized `status`: `available`, `not-applicable` (for example the on-device model), or `unavailable` (PCC needs an eligible Terminal-hosted context). `fm quota-usage` exits non-zero when a model is unavailable but still prints per-model status, so a parseable report resolves normally; the promise rejects only when the CLI returns no recognisable quota lines.
 
 The library export also includes `ensureFmServe`, socket and health helpers, transport functions, and Zod schemas and TypeScript types. See `src/index.ts` for the complete export list.
 

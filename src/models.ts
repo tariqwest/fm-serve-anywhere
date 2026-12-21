@@ -1,9 +1,15 @@
 import { spawn } from 'node:child_process';
 import { resolveFmBin } from './config.js';
 import { transportGetAvailableModels } from './transport.js';
-import type { FmModel, ModelAvailability, QuotaUsage } from './types.js';
+import type { FmModel, ModelAvailability, QuotaStatus, QuotaUsage } from './types.js';
 
-function runFmCommand(args: string[]): Promise<string> {
+interface FmCommandResult {
+  stdout: string;
+  stderr: string;
+  code: number | null;
+}
+
+function runFmCommand(args: string[]): Promise<FmCommandResult> {
   const fmBin = resolveFmBin();
   const child = spawn(fmBin, args);
   let stdout = '';
@@ -16,10 +22,9 @@ function runFmCommand(args: string[]): Promise<string> {
     stderr += d.toString();
   });
 
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     child.on('close', (code) => {
-      if (code !== 0) reject(new Error(stderr.trim() || `fm exited with code ${code}`));
-      else resolve(stdout.trim());
+      resolve({ stdout: stdout.trim(), stderr: stderr.trim(), code });
     });
   });
 }
@@ -29,11 +34,22 @@ export async function getAvailableModels(model?: FmModel): Promise<ModelAvailabi
   return transportGetAvailableModels(model);
 }
 
+/**
+ * Report per-model quota usage from `fm quota-usage`.
+ *
+ * The CLI exits non-zero when PCC is unavailable but still prints a status for
+ * each model, so parseable output wins over the exit code. An error is thrown
+ * only when there is nothing to report.
+ */
 export async function getQuotaUsage(model?: FmModel): Promise<QuotaUsage[]> {
   const args = ['quota-usage'];
   if (model) args.push('--model', model);
-  const output = await runFmCommand(args);
-  return parseQuotaUsage(output);
+  const result = await runFmCommand(args);
+  const usage = parseQuotaUsage(result.stdout);
+  if (usage.length > 0) return usage;
+  throw new Error(
+    result.stderr || result.stdout || `fm exited with code ${result.code ?? 'unknown'}`,
+  );
 }
 
 function parseQuotaUsage(output: string): QuotaUsage[] {
@@ -41,11 +57,25 @@ function parseQuotaUsage(output: string): QuotaUsage[] {
   for (const line of output.split('\n')) {
     const match = line.match(/^\s*(system|pcc):\s*(.+)$/i);
     if (match) {
+      const usage = stripAnsi(match[2]).trim();
       results.push({
         model: match[1].toLowerCase() as FmModel,
-        usage: match[2].trim(),
+        usage,
+        status: quotaStatus(usage),
       });
     }
   }
   return results;
+}
+
+/** `fm` colorizes status text when attached to a TTY-like stream. */
+function stripAnsi(value: string): string {
+  return value.replace(/\u001B\[[0-?]*[ -/]*[@-~]/g, '');
+}
+
+function quotaStatus(usage: string): QuotaStatus {
+  const value = usage.toLowerCase();
+  if (value.startsWith('unavailable')) return 'unavailable';
+  if (value.startsWith('not applicable')) return 'not-applicable';
+  return 'available';
 }

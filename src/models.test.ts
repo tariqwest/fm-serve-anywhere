@@ -69,8 +69,8 @@ describe('getQuotaUsage', () => {
     mockProcess('System: Not applicable (on-device model)\nPCC: 10%');
 
     await expect(getQuotaUsage()).resolves.toEqual([
-      { model: 'system', usage: 'Not applicable (on-device model)' },
-      { model: 'pcc', usage: '10%' },
+      { model: 'system', usage: 'Not applicable (on-device model)', status: 'not-applicable' },
+      { model: 'pcc', usage: '10%', status: 'available' },
     ]);
     expect(mockSpawn).toHaveBeenCalledWith(
       '/usr/bin/fm',
@@ -78,11 +78,46 @@ describe('getQuotaUsage', () => {
     );
   });
 
+  it('reports unavailable models when the CLI exits non-zero but prints statuses', async () => {
+    mockProcess(
+      'System: Not applicable (quota only applies to PCC)\nPCC: unavailable (Private Cloud Compute is not available in this context)',
+      '',
+      1,
+    );
+
+    await expect(getQuotaUsage()).resolves.toEqual([
+      {
+        model: 'system',
+        usage: 'Not applicable (quota only applies to PCC)',
+        status: 'not-applicable',
+      },
+      {
+        model: 'pcc',
+        usage: 'unavailable (Private Cloud Compute is not available in this context)',
+        status: 'unavailable',
+      },
+    ]);
+  });
+
+  it('strips ANSI styling before classifying statuses', async () => {
+    mockProcess(
+      'System: \u001b[38;2;255;193;7mNot applicable (quota only applies to PCC)\u001b[0m\n' +
+        'PCC: \u001b[38;2;255;107;128munavailable (PCC needs Terminal)\u001b[0m',
+      '',
+      1,
+    );
+
+    await expect(getQuotaUsage()).resolves.toEqual([
+      { model: 'system', usage: 'Not applicable (quota only applies to PCC)', status: 'not-applicable' },
+      { model: 'pcc', usage: 'unavailable (PCC needs Terminal)', status: 'unavailable' },
+    ]);
+  });
+
   it('adds a model filter to quota-usage', async () => {
     mockProcess('PCC: 10%');
 
     await expect(getQuotaUsage('pcc')).resolves.toEqual([
-      { model: 'pcc', usage: '10%' },
+      { model: 'pcc', usage: '10%', status: 'available' },
     ]);
     expect(mockSpawn).toHaveBeenCalledWith(
       '/usr/bin/fm',
@@ -90,8 +125,13 @@ describe('getQuotaUsage', () => {
     );
   });
 
-  it('rejects when quota-usage fails', async () => {
+  it('rejects when quota-usage fails without parseable output', async () => {
     mockProcess('', 'quota unavailable', 1);
     await expect(getQuotaUsage()).rejects.toThrow('quota unavailable');
+  });
+
+  it('rejects with the exit code when the CLI prints nothing', async () => {
+    mockProcess('', '', 2);
+    await expect(getQuotaUsage()).rejects.toThrow('fm exited with code 2');
   });
 });
