@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release fm-access-pcc to npm and GitHub Releases.
+# Release fm-serve-anywhere to npm and GitHub Releases.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -57,7 +57,7 @@ if [[ "$SKIP_NPM" == false ]]; then
 fi
 
 # Avoid launching Terminal during release verification
-export FM_ACCESS_PCC_AUTO_SERVE=0
+export FM_SERVE_ANYWHERE_AUTO_SERVE=0
 
 # --- Build & test ---
 
@@ -145,7 +145,7 @@ if gh release view "${TAG}" >/dev/null 2>&1; then
   gh release upload "${TAG}" "${TARBALL}" --clobber
 else
   gh release create "${TAG}" \
-    --title "fm-access-pcc ${TAG}" \
+    --title "fm-serve-anywhere ${TAG}" \
     --generate-notes \
     "${TARBALL}"
 fi

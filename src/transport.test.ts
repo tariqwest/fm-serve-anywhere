@@ -74,7 +74,7 @@ describe('transportRespond', () => {
       .mockResolvedValueOnce({ status: 'ok', models: [{ name: 'pcc', available: true }] });
     ensureServe.mockResolvedValue({
       status: 'started',
-      socketPath: '/tmp/fm-access-pcc.sock',
+      socketPath: '/tmp/fm-serve-anywhere.sock',
       method: 'applescript',
     });
     complete.mockResolvedValue({ text: 'started', backend: 'fm-serve' });

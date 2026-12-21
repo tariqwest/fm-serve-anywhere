@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "fm-access-pcc",
+      "name": "fm-serve-anywhere",
       "dependencies": {
         "uuid": "^14.0.1",
         "zod": "^4.4.3",

@@ -1,4 +1,4 @@
-# fm-access-pcc
+# fm-serve-anywhere
 
 A TypeScript library for Apple's `fm serve` on macOS. It exposes the `system` (on-device) and `pcc` (Private Cloud Compute) models through a programmatic API.
 
@@ -7,7 +7,7 @@ A TypeScript library for Apple's `fm serve` on macOS. It exposes the `system` (o
 ```text
 Your application
             |
-    fm-access-pcc library
+    fm-serve-anywhere library
             |  HTTP over a Unix socket
             v
 Terminal.app: fm serve --socket
@@ -29,7 +29,7 @@ Generation, streaming, chat, and model discovery use `fm serve` only. The packag
 Install the GitHub release archive:
 
 ```bash
-bun add https://github.com/tariqwest/fm-access-pcc/releases/download/v2.0.0/fm-access-pcc-2.0.0.tgz
+bun add https://github.com/tariqwest/fm-serve-anywhere/releases/download/v2.0.0/fm-serve-anywhere-2.0.0.tgz
 ```
 
 For local development, clone the repository and run `bun install` and `bun run build`.
@@ -38,7 +38,7 @@ For local development, clone the repository and run `bun install` and `bun run b
 
 When a generation or discovery request needs a server, the library checks the configured socket. If it is not healthy and auto-start is enabled, it:
 
-1. Writes a launcher at `~/.config/fm-access-pcc/start-fm-serve.command` by default.
+1. Writes a launcher at `~/.config/fm-serve-anywhere/start-fm-serve.command` by default.
 2. Opens the launcher in Terminal using AppleScript, falling back to `open -a Terminal`.
 3. Waits for `fm serve` health on the Unix socket, then sends requests through it.
 
@@ -51,11 +51,11 @@ For PCC, leave the Terminal window running. In testing, `nohup` and redirected s
 Run this in Terminal.app:
 
 ```bash
-mkdir -p ~/.config/fm-access-pcc
-fm serve --socket ~/.config/fm-access-pcc/fm.sock
+mkdir -p ~/.config/fm-serve-anywhere
+fm serve --socket ~/.config/fm-serve-anywhere/fm.sock
 ```
 
-Set `FM_ACCESS_PCC_SERVE_SOCK` to use a different or shared socket. Set `FM_ACCESS_PCC_AUTO_SERVE=0` to disable automatic Terminal launches. Errors from `fm serve` are returned to the caller; when the server is unavailable, discovery reports the models as unavailable.
+Set `FM_SERVE_ANYWHERE_SERVE_SOCK` to use a different or shared socket. Set `FM_SERVE_ANYWHERE_AUTO_SERVE=0` to disable automatic Terminal launches. Errors from `fm serve` are returned to the caller; when the server is unavailable, discovery reports the models as unavailable.
 
 ## Library
 
@@ -66,7 +66,7 @@ import {
   getAvailableModels,
   getQuotaUsage,
   countTokens,
-} from 'fm-access-pcc';
+} from 'fm-serve-anywhere';
 
 // Check actual availability before using PCC.
 const models = await getAvailableModels();
@@ -105,10 +105,10 @@ The library export also includes `ensureFmServe`, socket and health helpers, tra
 
 | Variable | Purpose |
 | --- | --- |
-| `FM_ACCESS_PCC_SERVE_SOCK` | Socket path; default `~/.config/fm-access-pcc/fm.sock` |
-| `FM_ACCESS_PCC_AUTO_SERVE` | Auto-launch Terminal by default; set `0` or `false` to disable |
-| `FM_ACCESS_PCC_AUTO_SERVE_TIMEOUT_MS` | Health-check wait per launch attempt; default `12000` |
-| `FM_ACCESS_PCC_SERVE_LAUNCHER` | Override the generated launcher path |
+| `FM_SERVE_ANYWHERE_SERVE_SOCK` | Socket path; default `~/.config/fm-serve-anywhere/fm.sock` |
+| `FM_SERVE_ANYWHERE_AUTO_SERVE` | Auto-launch Terminal by default; set `0` or `false` to disable |
+| `FM_SERVE_ANYWHERE_AUTO_SERVE_TIMEOUT_MS` | Health-check wait per launch attempt; default `12000` |
+| `FM_SERVE_ANYWHERE_SERVE_LAUNCHER` | Override the generated launcher path |
 | `FM_BIN_PATH` / `FM_BIN` | Override the `fm` executable for startup, quota, and token counting |
 | `XDG_CONFIG_HOME` | Override the base configuration directory when set |
 

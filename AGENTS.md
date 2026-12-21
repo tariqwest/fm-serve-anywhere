@@ -4,9 +4,9 @@
 
 ## Project Identity
 
-- **Name**: fm-access-pcc
+- **Name**: fm-serve-anywhere
 - **Purpose**: TypeScript library accessing Apple's Foundation Models through Terminal-hosted `fm serve`. Exposes both `system` (on-device) and `pcc` (Private Cloud Compute) models programmatically; standalone CLI calls support quota usage and token counting.
-- **Repository**: https://github.com/tariqwest/fm-access-pcc
+- **Repository**: https://github.com/tariqwest/fm-serve-anywhere
 - **Binary**: `/usr/bin/fm` (macOS 27+)
 
 ## Tech Stack
@@ -21,7 +21,7 @@
 ## Project Structure
 
 ```
-fm-access-pcc/
+fm-serve-anywhere/
 ├── src/
 │   ├── types.ts               # Zod schemas, inferred TypeScript types
 │   ├── transport.ts           # Generation, chat, streaming, and discovery over serve
@@ -50,7 +50,7 @@ fm-access-pcc/
 ```
 
 Consumers import as:
-- `import { respond, createChatSession } from 'fm-access-pcc'`
+- `import { respond, createChatSession } from 'fm-serve-anywhere'`
 
 ## Core Library API
 

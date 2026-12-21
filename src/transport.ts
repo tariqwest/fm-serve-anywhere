@@ -27,10 +27,10 @@ async function ensureServeSocket(signal?: AbortSignal): Promise<string | null> {
   const bootstrap = await ensureFmServe({ socketPath });
   if (bootstrap.status === 'started') {
     console.error(
-      `[fm-access-pcc] auto-started fm serve via ${bootstrap.method} at ${bootstrap.socketPath}`,
+      `[fm-serve-anywhere] auto-started fm serve via ${bootstrap.method} at ${bootstrap.socketPath}`,
     );
   } else if (bootstrap.status === 'failed') {
-    console.error(`[fm-access-pcc] fm serve auto-start failed: ${bootstrap.reason}`);
+    console.error(`[fm-serve-anywhere] fm serve auto-start failed: ${bootstrap.reason}`);
   }
 
   health = await fmServeHealth(socketPath, signal);

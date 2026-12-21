@@ -1,5 +1,5 @@
 {
-  "name": "fm-access-pcc",
+  "name": "fm-serve-anywhere",
   "version": "2.0.0",
   "description": "Access Apple Foundation Models (system + PCC) through Terminal-hosted fm serve",
   "type": "module",
@@ -29,18 +29,18 @@
     "fm",
     "pcc",
     "macos",
-    "fm-access-pcc",
+    "fm-serve-anywhere",
     "fm-serve"
   ],
   "author": "Tariq West",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tariqwest/fm-access-pcc.git"
+    "url": "git+https://github.com/tariqwest/fm-serve-anywhere.git"
   },
-  "homepage": "https://github.com/tariqwest/fm-access-pcc#readme",
+  "homepage": "https://github.com/tariqwest/fm-serve-anywhere#readme",
   "bugs": {
-    "url": "https://github.com/tariqwest/fm-access-pcc/issues"
+    "url": "https://github.com/tariqwest/fm-serve-anywhere/issues"
   },
   "publishConfig": {
     "access": "public"

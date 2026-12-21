@@ -1,12 +1,12 @@
 import os from 'node:os';
 import path from 'node:path';
 
-export const CONFIG_DIR_NAME = 'fm-access-pcc';
+export const CONFIG_DIR_NAME = 'fm-serve-anywhere';
 
-export const SERVE_SOCK_ENV = 'FM_ACCESS_PCC_SERVE_SOCK';
-export const AUTO_SERVE_ENV = 'FM_ACCESS_PCC_AUTO_SERVE';
-export const AUTO_SERVE_TIMEOUT_ENV = 'FM_ACCESS_PCC_AUTO_SERVE_TIMEOUT_MS';
-export const SERVE_LAUNCHER_ENV = 'FM_ACCESS_PCC_SERVE_LAUNCHER';
+export const SERVE_SOCK_ENV = 'FM_SERVE_ANYWHERE_SERVE_SOCK';
+export const AUTO_SERVE_ENV = 'FM_SERVE_ANYWHERE_AUTO_SERVE';
+export const AUTO_SERVE_TIMEOUT_ENV = 'FM_SERVE_ANYWHERE_AUTO_SERVE_TIMEOUT_MS';
+export const SERVE_LAUNCHER_ENV = 'FM_SERVE_ANYWHERE_SERVE_LAUNCHER';
 
 export function configBaseDir(env: NodeJS.ProcessEnv = process.env): string {
   const home = env.HOME?.trim() || os.homedir();
