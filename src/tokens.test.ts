@@ -41,7 +41,11 @@ describe('countTokens', () => {
     mockSpawn.mockReturnValue(createMockProcess('42\n'));
     const result = await countTokens('Hello world');
     expect(result.count).toBe(42);
-    expect(mockSpawn).toHaveBeenCalledWith('fm', expect.arrayContaining(['count-tokens', '--quiet', 'Hello world']));
+    expect(mockSpawn).toHaveBeenCalledWith(
+      'fm',
+      expect.arrayContaining(['count-tokens', '--quiet', '--', 'Hello world']),
+      expect.anything(),
+    );
   });
 
   it('passes instructions option', async () => {
