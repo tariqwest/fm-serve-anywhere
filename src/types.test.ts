@@ -56,6 +56,18 @@ describe('RespondOptionsSchema', () => {
     })).toEqual({ model: 'system' });
   });
 
+  it('accepts generation options and includeUsage', () => {
+    const options = { maxCompletionTokens: 64, temperature: 0, topP: 0.9, seed: 7, includeUsage: true };
+    expect(RespondOptionsSchema.parse(options)).toEqual(options);
+  });
+
+  it.each([{ maxCompletionTokens: 0 }, { temperature: -1 }, { topP: 1.1 }, { seed: 0.5 }])(
+    'rejects out-of-range %j',
+    (options) => {
+      expect(() => RespondOptionsSchema.parse(options)).toThrow();
+    },
+  );
+
   it('rejects invalid history roles', () => {
     expect(() => RespondOptionsSchema.parse({
       history: [{ role: 'tool', content: 'result' }],
@@ -69,6 +81,15 @@ describe('RespondResultSchema', () => {
       text: 'ok',
       backend: 'fm-serve',
     });
+  });
+
+  it('accepts usage and a finish reason', () => {
+    const result = {
+      text: 'ok',
+      usage: { promptTokens: 5, completionTokens: 2, totalTokens: 7 },
+      finishReason: 'stop',
+    };
+    expect(RespondResultSchema.parse(result)).toEqual(result);
   });
 
   it.each(['fm', 'lab-bridge'])('rejects the removed %s backend', (backend) => {

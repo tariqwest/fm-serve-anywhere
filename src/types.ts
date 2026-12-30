@@ -7,10 +7,21 @@ export type FmModel = z.infer<typeof FmModelSchema>;
 
 // --- Respond ---
 
-export const RespondOptionsSchema = z.object({
+export const GenerationOptionsSchema = z.object({
+  /** Most tokens to generate. `fm serve` reports `stop`, not `length`, when it cuts a reply here. */
+  maxCompletionTokens: z.number().int().positive().optional(),
+  temperature: z.number().min(0).optional(),
+  topP: z.number().min(0).max(1).optional(),
+  seed: z.number().int().optional(),
+});
+export type GenerationOptions = z.infer<typeof GenerationOptionsSchema>;
+
+export const RespondOptionsSchema = GenerationOptionsSchema.extend({
   model: FmModelSchema.optional(),
   instructions: z.string().optional(),
   stream: z.boolean().optional(),
+  /** End a stream with an empty-text chunk that carries `usage` and `finishReason`. */
+  includeUsage: z.boolean().optional(),
   history: z.array(z.object({
     role: z.enum(['system', 'user', 'assistant']),
     content: z.string(),
@@ -21,9 +32,18 @@ export type RespondOptions = z.infer<typeof RespondOptionsSchema> & {
   signal?: AbortSignal;
 };
 
+export const TokenUsageSchema = z.object({
+  promptTokens: z.number().int().nonnegative(),
+  completionTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+});
+export type TokenUsage = z.infer<typeof TokenUsageSchema>;
+
 export const RespondResultSchema = z.object({
   text: z.string(),
   backend: z.literal('fm-serve').optional(),
+  usage: TokenUsageSchema.optional(),
+  finishReason: z.string().optional(),
 });
 export type RespondResult = z.infer<typeof RespondResultSchema>;
 

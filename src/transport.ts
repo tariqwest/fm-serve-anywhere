@@ -1,7 +1,13 @@
 import { defaultFmServeSocket, SERVE_SOCK_ENV } from './config.js';
 import { fmServeAvailable, fmServeChatCompletion, fmServeHealth, type ChatMessage } from './fm-serve.js';
 import { ensureFmServe } from './serve-bootstrap.js';
-import type { FmModel, ModelAvailability, RespondOptions, RespondResult } from './types.js';
+import type {
+  FmModel,
+  GenerationOptions,
+  ModelAvailability,
+  RespondOptions,
+  RespondResult,
+} from './types.js';
 
 export type TransportBackend = 'fm-serve';
 
@@ -37,11 +43,17 @@ async function ensureServeSocket(signal?: AbortSignal): Promise<string | null> {
   return health ? socketPath : null;
 }
 
+function generationOptions(opts: GenerationOptions): GenerationOptions {
+  const { maxCompletionTokens, temperature, topP, seed } = opts;
+  return { maxCompletionTokens, temperature, topP, seed };
+}
+
 async function completeBuffered(
   model: FmModel,
   messages: ChatMessage[],
-  signal?: AbortSignal,
+  options: GenerationOptions & { signal?: AbortSignal },
 ): Promise<TransportRespondResult> {
+  const { signal } = options;
   const socketPath = await ensureServeSocket(signal);
   if (!socketPath) {
     throw new Error(
@@ -49,13 +61,13 @@ async function completeBuffered(
     );
   }
 
-  const result = await fmServeChatCompletion(socketPath, {
+  return fmServeChatCompletion(socketPath, {
+    ...generationOptions(options),
     model,
     messages,
     stream: false,
     signal,
   });
-  return { text: result.text, backend: 'fm-serve' };
 }
 
 /** Generate a single response through Terminal-hosted fm serve. */
@@ -72,7 +84,7 @@ export function transportRespond(
   options: RespondOptions = {},
 ): Promise<TransportRespondResult> | AsyncIterable<RespondResult> {
   if (options.stream) return transportRespondStream(prompt, options);
-  return completeBuffered(options.model ?? 'pcc', optionsToMessages(prompt, options), options.signal);
+  return completeBuffered(options.model ?? 'pcc', optionsToMessages(prompt, options), options);
 }
 
 async function* transportRespondStream(
@@ -97,7 +109,7 @@ async function* transportRespondStream(
     );
   }
 
-  const queue: string[] = [];
+  const queue: RespondResult[] = [];
   let done = false;
   let streamError: Error | undefined;
   let wake: (() => void) | undefined;
@@ -107,16 +119,19 @@ async function* transportRespondStream(
   };
 
   void fmServeChatCompletion(socketPath, {
+    ...generationOptions(opts),
+    includeUsage: opts.includeUsage,
     model,
     messages: optionsToMessages(prompt, opts),
     stream: true,
     signal: opts.signal,
     onText: (chunk) => {
-      queue.push(chunk);
+      queue.push({ text: chunk, backend: 'fm-serve' });
       notify();
     },
   })
-    .then(() => {
+    .then((result) => {
+      if (opts.includeUsage) queue.push({ ...result, text: '' });
       done = true;
       notify();
     })
@@ -128,7 +143,7 @@ async function* transportRespondStream(
 
   while (!done || queue.length > 0) {
     if (queue.length > 0) {
-      yield { text: queue.shift()!, backend: 'fm-serve' };
+      yield queue.shift()!;
     } else {
       await new Promise<void>((resolve) => {
         wake = resolve;
@@ -172,10 +187,12 @@ export async function transportGetAvailableModels(
   return model ? unavailable.filter((entry) => entry.model === model) : unavailable;
 }
 
-export async function transportChatCompletion(opts: {
-  model?: FmModel;
-  messages: ChatMessage[];
-  signal?: AbortSignal;
-}): Promise<TransportRespondResult> {
-  return completeBuffered(opts.model ?? 'pcc', opts.messages, opts.signal);
+export async function transportChatCompletion(
+  opts: GenerationOptions & {
+    model?: FmModel;
+    messages: ChatMessage[];
+    signal?: AbortSignal;
+  },
+): Promise<TransportRespondResult> {
+  return completeBuffered(opts.model ?? 'pcc', opts.messages, opts);
 }
