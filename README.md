@@ -99,6 +99,8 @@ console.log(await countTokens('Hello world')); // system model only
 
 `respond()` accepts `model`, `instructions`, `stream`, and `history`, plus an optional library-only `AbortSignal` as `signal`. The default model is `pcc`. Chat sessions retain conversation history in memory; closing a session discards it. `getAvailableModels(model?)` returns model availability and its source. `getQuotaUsage(model?)` and `countTokens(prompt, options?)` call the standalone CLI; token counting supports `instructions`, `image`, and `transcript` options.
 
+The library export also includes `ensureFmServe`, socket and health helpers, transport functions, and Zod schemas and TypeScript types. See `src/index.ts` for the complete export list.
+
 ### Generation options, usage, and errors
 
 `respond()` also accepts `maxCompletionTokens`, `temperature`, `topP`, and `seed`. They are sent to `fm serve` only when set.
@@ -120,8 +122,6 @@ for await (const chunk of respond('Explain actors.', {
 `fm serve` reports `stop`, not `length`, when it cuts a reply at `maxCompletionTokens`. Compare `usage.completionTokens` with your limit to detect that.
 
 When `fm serve` reports an error or drops the connection mid-reply, the call rejects with an `FmServeError`. It has `status`, `code`, and `type` when they are known, and `partialText` with any streamed text received first. A dropped connection has the code `connection_closed`. A stream delivers all received text before it throws, for example when a reply overflows the context window partway through.
-
-The library export also includes `ensureFmServe`, socket and health helpers, transport functions, and Zod schemas and TypeScript types. See `src/index.ts` for the complete export list.
 
 ## Configuration
 
