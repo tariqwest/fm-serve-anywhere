@@ -65,7 +65,14 @@ Text generation with optional history over Terminal-hosted `fm serve`. Returns a
 - `history`: prior conversation messages with `role` and `content`
 - `signal`: `AbortSignal` for cancellation (library only, not a JSON request option)
 
-CLI-only generation options are not supported.
+- `maxCompletionTokens`, `temperature`, `topP`, `seed`: sent to `fm serve` only when set
+- `includeUsage`: end a stream with an empty-text chunk carrying `usage` and `finishReason` (buffered results always carry them when reported)
+
+`fm serve` reports `stop`, not `length`, when it cuts a reply at `maxCompletionTokens`.
+
+Errors from `fm serve`, including `error` frames inside a stream, and dropped connections reject with `FmServeError` (`status`, `code`, `type`, `partialText`). Streams deliver all received text before they throw.
+
+Other CLI-only generation options are not supported.
 
 ### `createChatSession(options?): Promise<ChatSession>`
 

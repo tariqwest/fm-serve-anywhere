@@ -101,6 +101,28 @@ console.log(await countTokens('Hello world')); // system model only
 
 The library export also includes `ensureFmServe`, socket and health helpers, transport functions, and Zod schemas and TypeScript types. See `src/index.ts` for the complete export list.
 
+### Generation options, usage, and errors
+
+`respond()` also accepts `maxCompletionTokens`, `temperature`, `topP`, and `seed`. They are sent to `fm serve` only when set.
+
+A buffered result carries `usage` (`promptTokens`, `completionTokens`, `totalTokens`) and `finishReason` when `fm serve` reports them. To get them from a stream, pass `includeUsage: true`; the stream then ends with one extra chunk whose `text` is empty:
+
+```typescript
+for await (const chunk of respond('Explain actors.', {
+  model: 'system',
+  stream: true,
+  includeUsage: true,
+  maxCompletionTokens: 200,
+})) {
+  process.stdout.write(chunk.text);
+  if (chunk.usage) console.log(chunk.usage, chunk.finishReason);
+}
+```
+
+`fm serve` reports `stop`, not `length`, when it cuts a reply at `maxCompletionTokens`. Compare `usage.completionTokens` with your limit to detect that.
+
+When `fm serve` reports an error or drops the connection mid-reply, the call rejects with an `FmServeError`. It has `status`, `code`, and `type` when they are known, and `partialText` with any streamed text received first. A dropped connection has the code `connection_closed`. A stream delivers all received text before it throws, for example when a reply overflows the context window partway through.
+
 ## Configuration
 
 | Variable | Purpose |
