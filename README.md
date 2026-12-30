@@ -29,7 +29,7 @@ Generation, streaming, chat, and model discovery use `fm serve` only. The packag
 Install the GitHub release archive:
 
 ```bash
-bun add https://github.com/tariqwest/fm-serve-anywhere/releases/download/v2.0.0/fm-serve-anywhere-2.0.0.tgz
+bun add https://github.com/tariqwest/fm-serve-anywhere/releases/download/v2.1.0/fm-serve-anywhere-2.1.0.tgz
 ```
 
 For local development, clone the repository and run `bun install` and `bun run build`.
