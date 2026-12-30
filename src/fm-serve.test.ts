@@ -15,6 +15,23 @@ const delta = (content: string) => frame({ choices: [{ index: 0, delta: { conten
 const finish = (reason: string) => frame({ choices: [{ index: 0, delta: {}, finish_reason: reason }] });
 const DONE = 'data: [DONE]\n\n';
 
+/**
+ * Recorded from `fm serve` on macOS 27.4 (26D5036l) when a `system` reply filled the 4,096-token
+ * window. Only the first and the last three events are kept. No `[DONE]` follows the error.
+ */
+const RECORDED_OVERFLOW = [
+  String.raw`data: {"created":1798660314,"model":"system","choices":[{"index":0,"delta":{"role":"assistant"}}],"object":"chat.completion.chunk","id":"chatcmpl-221B95CC-9AA8-4ED2-92FD-942D483B044C"}`,
+  '',
+  String.raw`data: {"created":1798660320,"model":"system","choices":[{"index":0,"delta":{"content":" treacherous waters that lay beyond.\n\nEvery morning,"}}],"object":"chat.completion.chunk","id":"chatcmpl-221B95CC-9AA8-4ED2-92FD-942D483B044C"}`,
+  '',
+  String.raw`data: {"created":1798660320,"model":"system","choices":[{"index":0,"delta":{"content":" Thomas climbed the spiral staircase, his footsteps echoing like"}}],"object":"chat.completion.chunk","id":"chatcmpl-221B95CC-9AA8-4ED2-92FD-942D483B044C"}`,
+  '',
+  String.raw`event: error`,
+  String.raw`data: {"error":{"type":"server_error","code":"500","message":"The session's transcript exceeded the model's context size."}}`,
+  '',
+  '',
+].join('\n');
+
 type Reply = (res: http.ServerResponse, body: Record<string, unknown>) => void;
 
 let dir: string;
@@ -163,8 +180,23 @@ describe('streamed errors', () => {
     expect(error).toMatchObject({ message: OVERFLOW, partialText: 'Partial' });
   });
 
-  // PENDING: replace the assumed frames above with one captured from a real `system` overflow.
-  it.todo('rejects on the overflow frame recorded from a live system stream');
+  it('rejects on the overflow frame recorded from a live system stream', async () => {
+    reply = sse(RECORDED_OVERFLOW.split(/(?<=\n\n)/));
+
+    const { text, error } = await collect(respond('ping', { model: 'system', stream: true }));
+
+    const partialText =
+      ' treacherous waters that lay beyond.\n\nEvery morning, Thomas climbed the spiral staircase, his footsteps echoing like';
+    expect(text).toBe(partialText);
+    expect(error).toBeInstanceOf(FmServeError);
+    expect(error).toMatchObject({
+      message: OVERFLOW,
+      status: 500,
+      code: '500',
+      type: 'server_error',
+      partialText,
+    });
+  });
 });
 
 describe('HTTP errors', () => {
