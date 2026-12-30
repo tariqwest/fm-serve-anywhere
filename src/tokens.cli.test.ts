@@ -37,6 +37,17 @@ if (prompt === undefined && !process.stdin.isTTY) {
   for await (const chunk of process.stdin) chunks.push(chunk);
   prompt = Buffer.concat(chunks).toString('utf8');
 }
+// The real fm rejects blank input ("Missing prompt", exit 1) whether it
+// arrived as a positional or via stdin, but counts it when instructions are
+// present. With an inherited non-pipe stdin and no prompt it blocks forever.
+if (prompt !== undefined && prompt.trim() === '') {
+  if (instructions === undefined) {
+    if (process.stdin.isTTY) { await new Promise(() => {}); }
+    console.error('Error: Missing prompt. Provide a positional prompt, --text, or --image option.');
+    process.exit(1);
+  }
+  prompt = '';
+}
 if (prompt === undefined && instructions === undefined) { console.log(HELP); process.exit(0); }
 const text = (instructions ?? '') + (prompt ?? '');
 console.log(Math.max(1, Math.ceil(text.length / 4)));
@@ -74,6 +85,20 @@ afterAll(() => {
 function expectedCount(text: string, instructions?: string): number {
   return Math.max(1, Math.ceil(((instructions ?? '') + text).length / 4));
 }
+
+// A hang must fail the test fast instead of stalling the suite (the live
+// empty-prompt probe had to be killed after 190 s).
+function within<T>(ms: number, promise: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`countTokens did not settle within ${ms}ms (hang)`)), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (err) => { clearTimeout(timer); reject(err); },
+    );
+  });
+}
+
+const BLANK_TIMEOUT_MS = 3000;
 
 describe('countTokens against an argument-parsing fm', () => {
   it('counts a plain prompt', async () => {
@@ -127,5 +152,25 @@ describe('countTokens against an argument-parsing fm', () => {
     const prompt = '- fact one\n- fact two';
     const result = await countTokens(prompt, { instructions: EXTRACT_INSTRUCTIONS });
     expect(result.count).toBe(expectedCount(prompt, EXTRACT_INSTRUCTIONS));
+  });
+
+  it('returns 0 for an empty prompt without hanging', async () => {
+    const result = await within(BLANK_TIMEOUT_MS, countTokens(''));
+    expect(result.count).toBe(0);
+  });
+
+  it('returns 0 for a whitespace-only prompt without hanging', async () => {
+    const result = await within(BLANK_TIMEOUT_MS, countTokens(' \n\t'));
+    expect(result.count).toBe(0);
+  });
+
+  it('counts instructions alone when the prompt is empty (real fm counts the framed request)', async () => {
+    const result = await within(BLANK_TIMEOUT_MS, countTokens('', { instructions: EXTRACT_INSTRUCTIONS }));
+    expect(result.count).toBe(expectedCount('', EXTRACT_INSTRUCTIONS));
+  });
+
+  it('counts instructions alone when the prompt is whitespace-only', async () => {
+    const result = await within(BLANK_TIMEOUT_MS, countTokens(' \n', { instructions: EXTRACT_INSTRUCTIONS }));
+    expect(result.count).toBe(expectedCount('', EXTRACT_INSTRUCTIONS));
   });
 });

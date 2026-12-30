@@ -2,6 +2,13 @@ import { spawn } from 'child_process';
 import type { TokenCountOptions, TokenCountResult } from './types.js';
 
 export async function countTokens(prompt: string, options: TokenCountOptions = {}): Promise<TokenCountResult> {
+  // fm rejects blank prompts ("Missing prompt") and, when stdin is an
+  // inherited non-pipe handle, blocks reading it forever. An empty reply is
+  // zero tokens; with instructions, fm counts the framed request on its own.
+  if (prompt.trim() === '') {
+    if (!options.instructions) return { count: 0 };
+    prompt = '';
+  }
   const viaStdin = prompt.startsWith('-');
   const args = buildTokenCountArgs(prompt, options, viaStdin);
   const child = spawn('fm', args, { stdio: ['pipe', 'pipe', 'pipe'] });
