@@ -95,7 +95,9 @@ Check which models are available through Terminal-hosted `fm serve`. Optionally 
 
 ### `getQuotaUsage(model?): Promise<QuotaUsage[]>`
 
-Check PCC quota. Optionally filter by model.
+Check per-model quota from `fm quota-usage`. Optionally filter by model.
+
+Each entry has `model`, the raw `usage` detail, and a normalized `status` (`available`, `not-applicable`, or `unavailable`). The CLI exits non-zero when a model is unavailable but still prints statuses; parseable output resolves normally and rejection is reserved for an unparseable/empty report.
 
 ### `countTokens(prompt, options?): Promise<TokenCountResult>`
 

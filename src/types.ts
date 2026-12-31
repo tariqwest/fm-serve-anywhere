@@ -71,9 +71,13 @@ export const ModelAvailabilitySchema = z.object({
 });
 export type ModelAvailability = z.infer<typeof ModelAvailabilitySchema>;
 
+export const QuotaStatusSchema = z.enum(['available', 'not-applicable', 'unavailable']);
+export type QuotaStatus = z.infer<typeof QuotaStatusSchema>;
+
 export const QuotaUsageSchema = z.object({
   model: FmModelSchema,
   usage: z.string(),
+  status: QuotaStatusSchema,
 });
 export type QuotaUsage = z.infer<typeof QuotaUsageSchema>;
 

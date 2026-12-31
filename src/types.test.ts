@@ -3,6 +3,7 @@ import {
   ChatSessionOptionsSchema,
   FmModelSchema,
   ModelAvailabilitySchema,
+  QuotaStatusSchema,
   QuotaUsageSchema,
   RespondOptionsSchema,
   RespondResultSchema,
@@ -130,10 +131,23 @@ describe('ModelAvailabilitySchema', () => {
 
 describe('QuotaUsageSchema', () => {
   it('validates quota results', () => {
-    expect(QuotaUsageSchema.parse({ model: 'pcc', usage: '10%' })).toEqual({
+    expect(QuotaUsageSchema.parse({ model: 'pcc', usage: '10%', status: 'available' })).toEqual({
       model: 'pcc',
       usage: '10%',
+      status: 'available',
     });
+  });
+
+  it('requires a status', () => {
+    expect(() => QuotaUsageSchema.parse({ model: 'pcc', usage: '10%' })).toThrow();
+  });
+
+  it.each(['available', 'not-applicable', 'unavailable'])('accepts the %s status', (status) => {
+    expect(QuotaStatusSchema.parse(status)).toBe(status);
+  });
+
+  it('rejects unknown statuses', () => {
+    expect(() => QuotaStatusSchema.parse('exhausted')).toThrow();
   });
 });
 
