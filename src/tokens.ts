@@ -39,9 +39,12 @@ export async function countTokens(prompt: string, options: TokenCountOptions = {
 
 function buildTokenCountArgs(prompt: string, opts: TokenCountOptions, viaStdin: boolean): string[] {
   const args = ['count-tokens'];
-  if (opts.instructions) args.push('--instructions', opts.instructions);
-  if (opts.image) args.push('--image', opts.image);
-  if (opts.transcript) args.push('--transcript', opts.transcript);
+  // Values ride the `--option=value` equals form: ArgumentParser treats the
+  // value as part of the option token, so dash-leading instructions (e.g.
+  // bulleted system prompts) and dash-leading paths parse as values.
+  if (opts.instructions) args.push(`--instructions=${opts.instructions}`);
+  if (opts.image) args.push(`--image=${opts.image}`);
+  if (opts.transcript) args.push(`--transcript=${opts.transcript}`);
   args.push('--quiet');
   // fm parses the positional prompt with Swift ArgumentParser, so a
   // dash-leading prompt must not go through argv at all: it is piped to

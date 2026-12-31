@@ -18,6 +18,11 @@ for (let i = 1; i < args.length; i++) {
   const a = args[i];
   if (!positionalOnly && a === '--') { positionalOnly = true; continue; }
   if (!positionalOnly && (a === '-h' || a === '--help')) { console.log(HELP); process.exit(0); }
+  // Equals form: the value is part of the option token, so dash-leading
+  // values parse fine (verified against /usr/bin/fm).
+  if (!positionalOnly && a.startsWith('--instructions=')) { instructions = a.slice('--instructions='.length); continue; }
+  if (!positionalOnly && a.startsWith('--image=')) { continue; }
+  if (!positionalOnly && a.startsWith('--transcript=')) { continue; }
   if (!positionalOnly && (a === '-i' || a === '--instructions')) {
     const v = args[++i];
     if (v === undefined || (!positionalOnly && v.startsWith('-'))) {
@@ -172,5 +177,42 @@ describe('countTokens against an argument-parsing fm', () => {
   it('counts instructions alone when the prompt is whitespace-only', async () => {
     const result = await within(BLANK_TIMEOUT_MS, countTokens(' \n', { instructions: EXTRACT_INSTRUCTIONS }));
     expect(result.count).toBe(expectedCount('', EXTRACT_INSTRUCTIONS));
+  });
+
+  it('counts dash-leading instructions with a plain prompt (sweep finding)', async () => {
+    const instructions = '- Project ORBIT-7: list facts one per line\n- p99 latency: 812 ms';
+    const result = await countTokens('What is Swift?', { instructions });
+    expect(result.count).toBe(expectedCount('What is Swift?', instructions));
+  });
+
+  it('counts dash-leading instructions with a dash-leading prompt', async () => {
+    const instructions = '- answer in bullets';
+    const prompt = '- fact one\n- fact two';
+    const result = await countTokens(prompt, { instructions });
+    expect(result.count).toBe(expectedCount(prompt, instructions));
+  });
+
+  it('counts dash-leading instructions alone when the prompt is empty (framed count preserved)', async () => {
+    const instructions = '- Project ORBIT-7: be terse';
+    const result = await within(BLANK_TIMEOUT_MS, countTokens('', { instructions }));
+    expect(result.count).toBe(expectedCount('', instructions));
+  });
+
+  it('counts instructions that look like the instructions flag', async () => {
+    const instructions = '-i';
+    const result = await countTokens('hello', { instructions });
+    expect(result.count).toBe(expectedCount('hello', instructions));
+  });
+
+  it('counts instructions that look like the help flag', async () => {
+    const instructions = '--help';
+    const result = await countTokens('hello', { instructions });
+    expect(result.count).toBe(expectedCount('hello', instructions));
+  });
+
+  it('counts dash-leading instructions with no prompt text at all (whitespace prompt)', async () => {
+    const instructions = '- lead dash';
+    const result = await within(BLANK_TIMEOUT_MS, countTokens(' \n', { instructions }));
+    expect(result.count).toBe(expectedCount('', instructions));
   });
 });
