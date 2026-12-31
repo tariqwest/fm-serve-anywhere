@@ -31,6 +31,20 @@ function mockProcess(stdout: string, stderr = '', code = 0) {
   });
 }
 
+/** Node emits 'error' (no 'close') when the binary cannot be spawned at all. */
+function mockSpawnError(err: Error) {
+  const proc = new EventEmitter() as EventEmitter & {
+    stdout: EventEmitter;
+    stderr: EventEmitter;
+  };
+  proc.stdout = new EventEmitter();
+  proc.stderr = new EventEmitter();
+  mockSpawn.mockReturnValue(proc as never);
+  queueMicrotask(() => {
+    proc.emit('error', err);
+  });
+}
+
 describe('getAvailableModels', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -133,5 +147,15 @@ describe('getQuotaUsage', () => {
   it('rejects with the exit code when the CLI prints nothing', async () => {
     mockProcess('', '', 2);
     await expect(getQuotaUsage()).rejects.toThrow('fm exited with code 2');
+  });
+
+  it('rejects instead of crashing when the fm binary is missing', async () => {
+    mockSpawnError(Object.assign(new Error('spawn /usr/bin/fm ENOENT'), { code: 'ENOENT' }));
+    await expect(getQuotaUsage()).rejects.toThrow('failed to spawn /usr/bin/fm');
+  });
+
+  it('rejects on a spawn permission error too', async () => {
+    mockSpawnError(Object.assign(new Error('spawn /usr/bin/fm EACCES'), { code: 'EACCES' }));
+    await expect(getQuotaUsage()).rejects.toThrow('failed to spawn /usr/bin/fm');
   });
 });

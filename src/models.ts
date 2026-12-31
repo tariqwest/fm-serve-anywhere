@@ -22,7 +22,13 @@ function runFmCommand(args: string[]): Promise<FmCommandResult> {
     stderr += d.toString();
   });
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    // spawn reports a missing or unexecutable binary asynchronously via
+    // 'error'; without a listener Node treats it as an uncaught exception
+    // and kills the process instead of rejecting the caller.
+    child.on('error', (err) => {
+      reject(new Error(`failed to spawn ${fmBin}: ${err.message}`));
+    });
     child.on('close', (code) => {
       resolve({ stdout: stdout.trim(), stderr: stderr.trim(), code });
     });
