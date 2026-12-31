@@ -41,32 +41,33 @@ describe('countTokens', () => {
     mockSpawn.mockReturnValue(createMockProcess('42\n'));
     const result = await countTokens('Hello world');
     expect(result.count).toBe(42);
-    expect(mockSpawn).toHaveBeenCalledWith('fm', expect.arrayContaining(['count-tokens', '--quiet', 'Hello world']));
+    expect(mockSpawn).toHaveBeenCalledWith(
+      'fm',
+      expect.arrayContaining(['count-tokens', '--quiet', '--', 'Hello world']),
+      expect.anything(),
+    );
   });
 
   it('passes instructions option', async () => {
     mockSpawn.mockReturnValue(createMockProcess('15\n'));
     await countTokens('Hello', { instructions: 'Be concise' });
     const args = mockSpawn.mock.calls[0][1];
-    expect(args).toContain('--instructions');
-    expect(args).toContain('Be concise');
+    expect(args).toContain('--instructions=Be concise');
   });
 
   it('passes image option', async () => {
     mockSpawn.mockReturnValue(createMockProcess('100\n'));
     await countTokens('Describe', { image: '/tmp/photo.jpg' });
     const args = mockSpawn.mock.calls[0][1];
-    expect(args).toContain('--image');
-    expect(args).toContain('/tmp/photo.jpg');
+    expect(args).toContain('--image=/tmp/photo.jpg');
   });
 
   it('passes transcript option', async () => {
     mockSpawn.mockReturnValue(createMockProcess('200\n'));
     await countTokens('Follow up', { transcript: '/tmp/t.json' });
     const args = mockSpawn.mock.calls[0][1];
-    expect(args).toContain('--transcript');
+    expect(args).toContain('--transcript=/tmp/t.json');
     expect(args).not.toContain('--resume');
-    expect(args).toContain('/tmp/t.json');
   });
 
   it('rejects on non-zero exit code', async () => {
