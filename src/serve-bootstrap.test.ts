@@ -49,7 +49,7 @@ describe('Terminal bootstrap', () => {
     const opts = await options();
     const spawnFn = mockSpawn([{}]);
     const healthFn = vi.fn().mockResolvedValueOnce(null).mockResolvedValue(healthy);
-    const args = { ...opts, spawnFn: spawnFn as unknown as typeof spawn, healthFn };
+    const args = { ...opts, env: {}, spawnFn: spawnFn as unknown as typeof spawn, healthFn };
     const [a, b] = await Promise.all([ensureFmServe(args), ensureFmServe(args)]);
     expect(a).toEqual({ status: 'started', socketPath: opts.socketPath, method: 'applescript' });
     expect(b).toEqual(a);
@@ -60,21 +60,21 @@ describe('Terminal bootstrap', () => {
     const opts = await options();
     const spawnFn = mockSpawn([{ code: 1, stderr: 'Not authorized to send Apple events (-1743)' }, {}]);
     const healthFn = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue(healthy);
-    const result = await ensureFmServe({ ...opts, spawnFn: spawnFn as unknown as typeof spawn, healthFn });
+    const result = await ensureFmServe({ ...opts, env: {}, spawnFn: spawnFn as unknown as typeof spawn, healthFn });
     expect(result).toEqual({ status: 'started', socketPath: opts.socketPath, method: 'open-terminal' });
     expect(spawnFn.mock.calls[1][0]).toBe('/usr/bin/open');
   });
   it('reports both subprocess errors', async () => {
     const opts = await options();
     const spawnFn = mockSpawn([{ error: 'spawn failed' }, { code: 1, stderr: 'open failed' }]);
-    const result = await ensureFmServe({ ...opts, spawnFn: spawnFn as unknown as typeof spawn, healthFn: async () => null });
+    const result = await ensureFmServe({ ...opts, env: {}, spawnFn: spawnFn as unknown as typeof spawn, healthFn: async () => null });
     expect(result.status).toBe('failed');
     if (result.status === 'failed') expect(result.reason).toMatch(/spawn failed.*open failed/);
   });
   it('times out hung launchers and reports failure', async () => {
     const opts = await options();
     const spawnFn = mockSpawn([{ hang: true }, { hang: true }]);
-    const result = await ensureFmServe({ ...opts, spawnFn: spawnFn as unknown as typeof spawn, healthFn: async () => null });
+    const result = await ensureFmServe({ ...opts, env: {}, spawnFn: spawnFn as unknown as typeof spawn, healthFn: async () => null });
     expect(result.status).toBe('failed');
     if (result.status === 'failed') expect(result.reason).toContain('launch timed out');
     expect(spawnFn).toHaveBeenCalledTimes(2);
@@ -82,7 +82,7 @@ describe('Terminal bootstrap', () => {
   it('falls back when AppleScript exits successfully but health never appears', async () => {
     const opts = await options();
     const spawnFn = mockSpawn([{}, {}]);
-    const result = await ensureFmServe({ ...opts, spawnFn: spawnFn as unknown as typeof spawn, healthFn: async () => null });
+    const result = await ensureFmServe({ ...opts, env: {}, spawnFn: spawnFn as unknown as typeof spawn, healthFn: async () => null });
     expect(result.status).toBe('failed');
     if (result.status === 'failed') expect(result.reason).toContain('socket not healthy');
     expect(spawnFn).toHaveBeenCalledTimes(2);
