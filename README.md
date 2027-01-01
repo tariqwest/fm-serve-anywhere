@@ -29,7 +29,7 @@ Generation, streaming, chat, and model discovery use `fm serve` only. The packag
 Install the GitHub release archive:
 
 ```bash
-bun add https://github.com/tariqwest/fm-serve-anywhere/releases/download/v2.1.0/fm-serve-anywhere-2.1.0.tgz
+bun add https://github.com/tariqwest/fm-serve-anywhere/releases/download/v2.2.0/fm-serve-anywhere-2.2.0.tgz
 ```
 
 For local development, clone the repository and run `bun install` and `bun run build`.
@@ -98,7 +98,7 @@ console.log(await getQuotaUsage(pcc.model));
 console.log(await countTokens('Hello world')); // system model only
 ```
 
-`respond()` accepts `model`, `instructions`, `stream`, and `history`, plus an optional library-only `AbortSignal` as `signal`. The default model is `pcc`. Chat sessions retain conversation history in memory; closing a session discards it. `getAvailableModels(model?)` returns model availability and its source. `getQuotaUsage(model?)` and `countTokens(prompt, options?)` call the standalone CLI; token counting supports `instructions`, `image`, and `transcript` options.
+`respond()` accepts `model`, `instructions`, `stream`, `history`, `image`, `responseFormat`, and `reasoningEffort`, plus an optional library-only `AbortSignal` as `signal`. The default model is `pcc`. Chat sessions retain conversation history in memory; closing a session discards it. `getAvailableModels(model?)` returns model availability and its source. `getQuotaUsage(model?)` and `countTokens(prompt, options?)` call the standalone CLI; token counting supports `instructions`, `image`, and `transcript` options.
 
 `getQuotaUsage()` returns one entry per model with `model`, the raw `usage` detail, and a normalized `status`: `available`, `not-applicable` (for example the on-device model), or `unavailable` (PCC needs an eligible Terminal-hosted context). `fm quota-usage` exits non-zero when a model is unavailable but still prints per-model status, so a parseable report resolves normally; the promise rejects only when the CLI returns no recognisable quota lines.
 
@@ -106,7 +106,7 @@ The library export also includes `ensureFmServe`, socket and health helpers, tra
 
 ### Generation options, usage, and errors
 
-`respond()` also accepts `maxCompletionTokens`, `temperature`, `topP`, and `seed`. They are sent to `fm serve` only when set.
+`respond()` also accepts `maxCompletionTokens`, `temperature`, `topP`, `seed`, `image`, `responseFormat`, and `reasoningEffort`. They are sent to `fm serve` only when set.
 
 A buffered result carries `usage` (`promptTokens`, `completionTokens`, `totalTokens`) and `finishReason` when `fm serve` reports them. To get them from a stream, pass `includeUsage: true`; the stream then ends with one extra chunk whose `text` is empty:
 
@@ -125,6 +125,40 @@ for await (const chunk of respond('Explain actors.', {
 `fm serve` reports `stop`, not `length`, when it cuts a reply at `maxCompletionTokens`. Compare `usage.completionTokens` with your limit to detect that.
 
 When `fm serve` reports an error or drops the connection mid-reply, the call rejects with an `FmServeError`. It has `status`, `code`, and `type` when they are known, and `partialText` with any streamed text received first. A dropped connection has the code `connection_closed`. A stream delivers all received text before it throws, for example when a reply overflows the context window partway through.
+
+### Structured output, image input, and reasoning effort
+
+`responseFormat` requests structured output. It accepts either form:
+
+- `{ type: 'json_object', json_schema?: schema }`
+- `{ type: 'json_schema', json_schema: { name?, description?, schema, strict? } }`
+
+Before sending, the format is converted to `fm serve`'s `{ type: 'json_object', json_schema? }` wire shape and the schema is sanitized: `$schema` and `additionalProperties: false` are removed, every declared property is added to `required`, and cyclic `$defs`/`definitions` entries plus `$ref`s to them are dropped. `sanitizeResponseFormat()` is also exported for callers that want to inspect the exact payload.
+
+`image` is a string passed to `fm serve` unchanged as the `image` field. It can be a data URI, URL, or local path; `fm serve` validates and resolves the value.
+
+`reasoningEffort` accepts `'low'`, `'medium'`, or `'high'`. It is PCC-only: it is sent as `reasoning_effort` for `pcc` requests and omitted for `system` requests.
+
+```typescript
+import { respond } from 'fm-serve-anywhere';
+
+const result = await respond('Describe this image briefly.', {
+  model: 'pcc',
+  image: 'data:image/png;base64,...',
+  reasoningEffort: 'high',
+  responseFormat: {
+    type: 'json_schema',
+    json_schema: {
+      name: 'description',
+      schema: {
+        type: 'object',
+        properties: { description: { type: 'string' } },
+      },
+    },
+  },
+});
+console.log(JSON.parse(result.text));
+```
 
 ## Configuration
 
