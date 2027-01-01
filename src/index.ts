@@ -5,6 +5,8 @@ export { getAvailableModels, getQuotaUsage } from './models.js';
 export { countTokens } from './tokens.js';
 export { ensureFmServe } from './serve-bootstrap.js';
 export { FmServeError, fmServeHealth, fmServeAvailable } from './fm-serve.js';
+export { sanitizeResponseFormat } from './response-format.js';
+export type { FmServeResponseFormat } from './response-format.js';
 export { defaultFmServeSocket, configBaseDir } from './config.js';
 export {
   transportRespond,
@@ -15,6 +17,9 @@ export {
 export type {
   FmModel,
   GenerationOptions,
+  JsonSchema,
+  ResponseFormat,
+  ImageInput,
   RespondOptions,
   RespondResult,
   TokenUsage,
@@ -34,6 +39,9 @@ export type { ChatMessage } from './fm-serve.js';
 export {
   FmModelSchema,
   GenerationOptionsSchema,
+  JsonSchemaSchema,
+  ResponseFormatSchema,
+  ImageInputSchema,
   RespondOptionsSchema,
   RespondResultSchema,
   TokenUsageSchema,

@@ -43,15 +43,19 @@ async function ensureServeSocket(signal?: AbortSignal): Promise<string | null> {
   return health ? socketPath : null;
 }
 
-function generationOptions(opts: GenerationOptions): GenerationOptions {
-  const { maxCompletionTokens, temperature, topP, seed } = opts;
-  return { maxCompletionTokens, temperature, topP, seed };
+function generationOptions(opts: RespondOptions): GenerationOptions & Pick<RespondOptions, 'responseFormat' | 'image'> {
+  const { maxCompletionTokens, temperature, topP, seed, reasoningEffort, responseFormat, image } = opts;
+  return { maxCompletionTokens, temperature, topP, seed, reasoningEffort, responseFormat, image };
 }
+
+type CompletionOptions = GenerationOptions & Pick<RespondOptions, 'responseFormat' | 'image'> & {
+  signal?: AbortSignal;
+};
 
 async function completeBuffered(
   model: FmModel,
   messages: ChatMessage[],
-  options: GenerationOptions & { signal?: AbortSignal },
+  options: CompletionOptions,
 ): Promise<TransportRespondResult> {
   const { signal } = options;
   const socketPath = await ensureServeSocket(signal);
@@ -188,7 +192,7 @@ export async function transportGetAvailableModels(
 }
 
 export async function transportChatCompletion(
-  opts: GenerationOptions & {
+  opts: GenerationOptions & Pick<RespondOptions, 'responseFormat' | 'image'> & {
     model?: FmModel;
     messages: ChatMessage[];
     signal?: AbortSignal;

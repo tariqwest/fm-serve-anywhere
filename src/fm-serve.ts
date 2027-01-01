@@ -1,5 +1,6 @@
 import http from 'node:http';
-import type { FmModel, GenerationOptions, ModelAvailability, TokenUsage } from './types.js';
+import type { FmModel, GenerationOptions, ModelAvailability, RespondOptions, TokenUsage } from './types.js';
+import { sanitizeResponseFormat } from './response-format.js';
 import { defaultFmServeSocket } from './config.js';
 
 export type FmServeHealth = {
@@ -9,7 +10,7 @@ export type FmServeHealth = {
 
 export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
-export type FmServeCompletionOptions = GenerationOptions & {
+export type FmServeCompletionOptions = GenerationOptions & Pick<RespondOptions, 'responseFormat' | 'image'> & {
   model?: FmModel;
   messages: ChatMessage[];
   stream?: boolean;
@@ -288,6 +289,9 @@ export async function fmServeChatCompletion(
     temperature: opts.temperature,
     top_p: opts.topP,
     seed: opts.seed,
+    reasoning_effort: (opts.model ?? 'pcc') === 'pcc' ? opts.reasoningEffort : undefined,
+    response_format: opts.responseFormat ? sanitizeResponseFormat(opts.responseFormat) : undefined,
+    image: opts.image,
     stream_options: stream && opts.includeUsage ? { include_usage: true } : undefined,
   };
 

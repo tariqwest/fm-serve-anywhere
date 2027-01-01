@@ -44,22 +44,31 @@ describe('RespondOptionsSchema', () => {
     });
   });
 
-  it('strips obsolete direct CLI options', () => {
-    expect(RespondOptionsSchema.parse({
-      model: 'system',
-      greedy: true,
-      image: '/tmp/image.png',
-      schema: '/tmp/schema.json',
-      transcript: '/tmp/chat.json',
-      saveTranscript: 'chat',
-      useCase: 'general',
-      guardrails: 'default',
-    })).toEqual({ model: 'system' });
+  it('passes arbitrary image strings through without validation', () => {
+    for (const image of ['data:image/png;base64,aGVsbG8=', 'https://example.com/image.png', '/tmp/image.png', 'not base64!']) {
+      expect(RespondOptionsSchema.parse({ image })).toEqual({ image });
+    }
   });
 
-  it('accepts generation options and includeUsage', () => {
-    const options = { maxCompletionTokens: 64, temperature: 0, topP: 0.9, seed: 7, includeUsage: true };
+  it('accepts generation, structured-output, and image options', () => {
+    const options = {
+      maxCompletionTokens: 64,
+      temperature: 0,
+      topP: 0.9,
+      seed: 7,
+      reasoningEffort: 'high' as const,
+      responseFormat: {
+        type: 'json_object' as const,
+        json_schema: { type: 'object', properties: { answer: { type: 'string' } } },
+      },
+      image: 'https://example.com/image.png',
+      includeUsage: true,
+    };
     expect(RespondOptionsSchema.parse(options)).toEqual(options);
+  });
+
+  it.each(['low', 'medium', 'high'] as const)('accepts reasoning effort %s', (reasoningEffort) => {
+    expect(RespondOptionsSchema.parse({ reasoningEffort })).toEqual({ reasoningEffort });
   });
 
   it.each([{ maxCompletionTokens: 0 }, { temperature: -1 }, { topP: 1.1 }, { seed: 0.5 }])(

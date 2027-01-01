@@ -13,10 +13,38 @@ export const GenerationOptionsSchema = z.object({
   temperature: z.number().min(0).optional(),
   topP: z.number().min(0).max(1).optional(),
   seed: z.number().int().optional(),
+  /** PCC-only reasoning control. Omitted by default and ignored for `system`. */
+  reasoningEffort: z.enum(['low', 'medium', 'high']).optional(),
 });
 export type GenerationOptions = z.infer<typeof GenerationOptionsSchema>;
 
+export const JsonSchemaSchema = z.record(z.string(), z.unknown());
+export type JsonSchema = z.infer<typeof JsonSchemaSchema>;
+
+const WrappedJsonSchemaSchema = z.object({
+  name: z.string().optional(),
+  description: z.string().optional(),
+  schema: JsonSchemaSchema,
+  strict: z.boolean().optional(),
+});
+
+/** Structured output schema accepted by `fm serve`. */
+export const ResponseFormatSchema = z.union([
+  z.object({
+    type: z.literal('json_object'),
+    json_schema: z.union([JsonSchemaSchema, WrappedJsonSchemaSchema]).optional(),
+  }),
+  z.object({ type: z.literal('json_schema'), json_schema: WrappedJsonSchemaSchema }),
+]);
+export type ResponseFormat = z.infer<typeof ResponseFormatSchema>;
+
+// Image payloads are passed to fm serve unchanged; validation belongs to the backend.
+export const ImageInputSchema = z.string();
+export type ImageInput = z.infer<typeof ImageInputSchema>;
+
 export const RespondOptionsSchema = GenerationOptionsSchema.extend({
+  responseFormat: ResponseFormatSchema.optional(),
+  image: ImageInputSchema.optional(),
   model: FmModelSchema.optional(),
   instructions: z.string().optional(),
   stream: z.boolean().optional(),
