@@ -381,6 +381,46 @@ describe('normal replies', () => {
     ]);
   });
 
+  it('forwards structured output, image input, and PCC reasoning effort', async () => {
+    reply = json({ choices: [{ message: { content: '{"answer":"ok"}' } }] });
+    await respond('Describe this', {
+      model: 'pcc',
+      responseFormat: {
+        type: 'json_object',
+        json_schema: {
+          $schema: 'ignored',
+          type: 'object',
+          properties: { answer: { type: 'string' } },
+          additionalProperties: false,
+        },
+      },
+      reasoningEffort: 'high',
+      image: 'https://example.com/photo.png',
+    });
+
+    expect(bodies[0]).toMatchObject({
+      model: 'pcc',
+      response_format: {
+        type: 'json_object',
+        json_schema: {
+          type: 'object',
+          properties: { answer: { type: 'string' } },
+          required: ['answer'],
+        },
+      },
+      reasoning_effort: 'high',
+      image: 'https://example.com/photo.png',
+    });
+    expect(JSON.stringify(bodies[0])).not.toContain('$schema');
+    expect(JSON.stringify(bodies[0])).not.toContain('additionalProperties');
+  });
+
+  it('omits reasoning effort for system model requests', async () => {
+    reply = json({ choices: [{ message: { content: 'ok' } }] });
+    await respond('ping', { model: 'system', reasoningEffort: 'high' });
+    expect(bodies[0]).not.toHaveProperty('reasoning_effort');
+  });
+
   it('delivers every chunk to a slow consumer before resolving', async () => {
     reply = sse([delta('a'), delta('b'), delta('c'), DONE]);
     const seen: string[] = [];
